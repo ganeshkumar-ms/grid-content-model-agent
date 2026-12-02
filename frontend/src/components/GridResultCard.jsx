@@ -115,11 +115,7 @@ function GuardrailAlertCard({ data, guardrails }) {
   );
 }
 
-export default function GridResultCard({ data, result, guardrails: propGuardrails, onOpenDoc }) {
-  if (data?.rejected || data?.rejection_details || guardrails?.status === 'BLOCKED') {
-    return <GuardrailAlertCard data={data} guardrails={guardrails} />
-  }
-
+function _InnerGridResultCard({ data, result, guardrails: propGuardrails, onOpenDoc }) {
   const [copiedPayload, setCopiedPayload] = useState(false)
   const [activeTab, setActiveTab] = useState('components') // 'components' | 'schema' | 'recommendations'
 
@@ -528,4 +524,12 @@ export default function GridResultCard({ data, result, guardrails: propGuardrail
       )}
     </div>
   )
+}
+
+export default function GridResultCard(props) {
+  const g = props?.guardrails || props?.data?.guardrails;
+  if (props?.data?.rejected || props?.data?.rejection_details || g?.status === 'BLOCKED') {
+    return <GuardrailAlertCard data={props?.data} guardrails={g} />;
+  }
+  return <_InnerGridResultCard {...props} />;
 }
