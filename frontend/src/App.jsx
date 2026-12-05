@@ -83,6 +83,10 @@ function cleanTitle(str) {
 }
 
 function deriveSmartTitle(userText, fileName, aiResponse) {
+  if (aiResponse && (aiResponse.rejected || aiResponse.rejection_details || aiResponse.guardrails?.status === 'BLOCKED')) {
+    return _stripGreetingPrefix('', aiResponse)
+  }
+
   // 1. If user attached a file, clean file name
   if (fileName) {
     const base = fileName.replace(/\.[^/.]+$/, '').replace(/^\d+[_-]+/, '').replace(/[-_]+/g, ' ').trim()
