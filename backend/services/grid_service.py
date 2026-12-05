@@ -94,6 +94,7 @@ Trigger this mode whenever:
 OUTPUT FORMAT FOR MODE 2:
 {
   "type": "model",
+  "model_title": "<Concise 2-4 word title describing this content model, e.g. Banking Content Model — never copy the filename or a greeting>",
   "model_readiness": {
     "status": "OPTIMAL_GRAPH" | "COMPONENTS_DEFINED" | "MONOLITHIC_DETECTED",
     "score": 88,
