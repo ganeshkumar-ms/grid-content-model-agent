@@ -85,7 +85,7 @@ function cleanTitle(str) {
 function deriveSmartTitle(userText, fileName, aiResponse) {
   // 1. If user attached a file, clean file name
   if (fileName) {
-    const base = fileName.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim()
+    const base = fileName.replace(/\.[^/.]+$/, '').replace(/^\d+[_-]+/, '').replace(/[-_]+/g, ' ').trim()
     if (base) {
       const formatted = base.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ')
       return shorten(formatted, 38)
