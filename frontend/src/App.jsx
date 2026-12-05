@@ -626,6 +626,15 @@ export default function App() {
                     <p>Message GRID or attach a schema/file above to begin.</p>
                   </div>
                 )}
+                {sessions.length > 3 && (
+                  <button
+                    type="button"
+                    className="seeMoreOnly"
+                    onClick={() => { setSidebarOpen(window.innerWidth <= 768); setView('chat'); }}
+                  >
+                    SEE MORE <span>+</span>
+                  </button>
+                )}
               </div>
             </div>
           </main>
