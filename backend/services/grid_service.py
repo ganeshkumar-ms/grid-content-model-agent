@@ -16,6 +16,71 @@ except ImportError:
     pass
 
 
+def _infer_content_title(raw_text: str, default_label: str = "Content Analysis") -> str:
+    """Derive a concise 2-4 word title purely from document structure & text tokens (never filename or person names)."""
+    txt = (raw_text or "").strip()
+    if not txt:
+        return default_label
+    stop = {"the", "a", "an", "and", "or", "for", "of", "to", "in", "on", "with", "by", "at", "from", "is", "are", "this", "that", "please", "immediately", "pay"}
+    person_or_id_keys = {"customer", "name", "client", "account holder", "recipient", "card", "pan", "cvv", "ssn", "aadhaar", "phone", "email", "address", "to", "from", "dear", "hello", "hi", "hey"}
+
+    # 1. Explicit Subject / Title / Re header
+    m_subj = re.search(r"(?:^|\n)\s*(?:subject|title|topic|re)\s*:\s*([^\n]{4,80})", txt, re.I)
+    if m_subj:
+        words = [w for w in re.findall(r"[A-Za-z][A-Za-z0-9'-]*", m_subj.group(1)) if w.lower() not in stop]
+        if len(words) >= 2:
+            return " ".join(w.capitalize() for w in words[:4])
+
+    # 2. Structural heading line (non key-value, non salutation)
+    clause_candidates = []
+    field_nouns = []
+    for ln in txt.splitlines():
+        clean_ln = re.sub(r"^[#*\-\d.)\s]+", "", ln).strip()
+        if len(clean_ln) < 4:
+            continue
+        low_ln = clean_ln.lower()
+        if any(low_ln.startswith(k + ":") or low_ln.startswith(k + " ") for k in person_or_id_keys):
+            continue
+        if ":" in clean_ln:
+            lhs, rhs = clean_ln.split(":", 1)
+            lhs_words = re.findall(r"[A-Za-z]+", lhs)
+            lhs_low = " ".join(w.lower() for w in lhs_words)
+            if lhs_low and lhs_low not in person_or_id_keys:
+                # Notice-like clause before colon (e.g. "Overdue payment notice: ...")
+                if 2 <= len(lhs_words) <= 5 and len(rhs.strip().split()) >= 2 and not re.search(r"\d", rhs):
+                    clause_candidates.append(lhs_words)
+                elif 1 <= len(lhs_words) <= 3:
+                    field_nouns.extend(w for w in lhs_words if w.lower() not in {"total", "opening", "closing", "minimum", "date", "number", "id"})
+            continue
+        words = [w for w in re.findall(r"[A-Za-z]+", clean_ln) if w.lower() not in stop]
+        if 2 <= len(words) <= 8:
+            return " ".join(w.capitalize() for w in words[:4])
+
+    if clause_candidates:
+        words = [w for w in clause_candidates[0] if w.lower() not in stop]
+        if words:
+            return " ".join(w.capitalize() for w in words[:4])
+
+    if field_nouns:
+        seen = []
+        for w in field_nouns:
+            wl = w.lower()
+            if wl not in stop and wl not in [x.lower() for x in seen]:
+                seen.append(w.capitalize())
+        if len(seen) >= 2:
+            return " ".join(seen[:4])
+
+    # 3. Token frequency fallback from body text (purely algorithmic, zero domain dictionary)
+    tokens = [w for w in re.findall(r"[A-Za-z]{4,}", txt) if w.lower() not in stop and w.lower() not in person_or_id_keys]
+    uniq = []
+    for w in tokens:
+        if w.lower() not in [u.lower() for u in uniq]:
+            uniq.append(w.capitalize())
+        if len(uniq) == 3:
+            break
+    return " ".join(uniq) if len(uniq) >= 2 else default_label
+
+
 def get_bedrock_client():
     return boto3.client(
         'bedrock-runtime',
@@ -94,7 +159,7 @@ Trigger this mode whenever:
 OUTPUT FORMAT FOR MODE 2:
 {
   "type": "model",
-  "model_title": "<Concise 2-4 word title describing the document or content model subject (e.g. Financial Statement Model, Overdue Payment Notice) — NEVER copy a customer/person name, filename, or greeting>",
+  "model_title": "<Concise 2-4 word semantic title summarizing the actual subject matter of the submitted content — never copy the filename, a person's name, or a greeting>",
   "model_readiness": {
     "status": "OPTIMAL_GRAPH" | "COMPONENTS_DEFINED" | "MONOLITHIC_DETECTED",
     "score": 88,
@@ -247,7 +312,7 @@ def _rule_based_model_fallback(content: str, file_name: str = "") -> dict:
         first_heading = " ".join(first_heading.split()[:4]).strip()
         if first_heading:
             break
-    title = first_heading.title() if first_heading else "Document Content Model"
+    title = first_heading.title() if first_heading else _infer_content_title(clean_strip, "Content Structure")
     slug = re.sub(r'[^a-z0-9]+', '', title.lower()) or "contentitem"
     type_name = "".join([w.capitalize() for w in re.findall(r'[A-Za-z]+', title)]) or "Content"
 
@@ -433,7 +498,7 @@ def model_content(
 
         # Format user prompt without leaking raw filename or raw unmasked PII/PCI into Bedrock
         if file_name:
-            prompt_text = f"USER SUBMITTED DOCUMENT FOR CONTENT MODELING:\n\n{sanitized_content}\n\nPerform full MODE 2 content model decomposition and schema generation. Set `model_title` to a concise 2-4 word semantic title based strictly on the document subject (e.g. Overdue Payment Statement, Credit Card Statement) — never use a person's name or generic 'Document Content Model'."
+            prompt_text = f"USER SUBMITTED DOCUMENT FOR CONTENT MODELING:\n\n{sanitized_content}\n\nPerform full MODE 2 content model decomposition and schema generation. Set `model_title` to a concise 2-4 word semantic title derived strictly from the subject matter of the content — never use a filename, person's name, or greeting."
         else:
             prompt_text = f"USER MESSAGE:\n{sanitized_content}\n\nDetermine whether this is conversational/question/multilingual (MODE 1: type 'chat') OR actual content/spec to model (MODE 2: type 'model'). Return appropriate JSON only."
 
