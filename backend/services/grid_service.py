@@ -429,7 +429,7 @@ def model_content(
             messages=bedrock_messages,
             system=[{'text': GRID_SYSTEM_PROMPT}],
             inferenceConfig={
-                'temperature': 0.2,
+                'temperature': 0.0,
                 'maxTokens': 4096,
                 'topP': 0.9
             }
