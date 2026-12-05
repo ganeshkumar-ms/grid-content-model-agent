@@ -395,6 +395,8 @@ def model_content(
             }
         }
 
+    sanitized_content = guard_res.get("sanitized_text", content)
+
     # 2. Rapid typo / conversational check (instant response, zero Bedrock call)
     quick = _match_quick_conversational(content, conversation_history)
     if quick:
@@ -429,11 +431,11 @@ def model_content(
                 else:
                     bedrock_messages.append({'role': b_role, 'content': [{'text': clean_c}]})
 
-        # Format user prompt without leaking raw filename into model_title / content_types
+        # Format user prompt without leaking raw filename or raw unmasked PII/PCI into Bedrock
         if file_name:
-            prompt_text = f"USER SUBMITTED DOCUMENT FOR CONTENT MODELING:\n\n{content}\n\nPerform full MODE 2 content model decomposition and schema generation. Set `model_title` to a concise 2-4 word semantic title based strictly on the document subject."
+            prompt_text = f"USER SUBMITTED DOCUMENT FOR CONTENT MODELING:\n\n{sanitized_content}\n\nPerform full MODE 2 content model decomposition and schema generation. Set `model_title` to a concise 2-4 word semantic title based strictly on the document subject (e.g. Overdue Payment Statement, Credit Card Statement) — never use a person's name or generic 'Document Content Model'."
         else:
-            prompt_text = f"USER MESSAGE:\n{content}\n\nDetermine whether this is conversational/question/multilingual (MODE 1: type 'chat') OR actual content/spec to model (MODE 2: type 'model'). Return appropriate JSON only."
+            prompt_text = f"USER MESSAGE:\n{sanitized_content}\n\nDetermine whether this is conversational/question/multilingual (MODE 1: type 'chat') OR actual content/spec to model (MODE 2: type 'model'). Return appropriate JSON only."
 
         if not bedrock_messages or bedrock_messages[-1]['role'] != 'user':
             bedrock_messages.append({'role': 'user', 'content': [{'text': prompt_text}]})
