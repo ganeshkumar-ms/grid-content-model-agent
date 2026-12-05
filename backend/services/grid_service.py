@@ -94,7 +94,7 @@ Trigger this mode whenever:
 OUTPUT FORMAT FOR MODE 2:
 {
   "type": "model",
-  "model_title": "<Concise 2-4 word title describing this content model, e.g. Banking Content Model — never copy the filename or a greeting>",
+  "model_title": "<Concise 2-4 word title describing the document or content model subject (e.g. Financial Statement Model, Overdue Payment Notice) — NEVER copy a customer/person name, filename, or greeting>",
   "model_readiness": {
     "status": "OPTIMAL_GRAPH" | "COMPONENTS_DEFINED" | "MONOLITHIC_DETECTED",
     "score": 88,
@@ -233,16 +233,21 @@ def _rule_based_model_fallback(content: str, file_name: str = "") -> dict:
             "message": "Hello! I am GRID, your Content Model Architect. Share any document, page spec, or content draft, and I will architect an atomic component graph with headless CMS field schemas."
         }
 
-    # Derive clean semantic title strictly from document content (never from filename)
+    # Derive clean semantic title strictly from a non-PII document heading (never filename or Customer/Name key-value lines)
     first_heading = ""
     for raw_line in clean_strip.splitlines():
         cand = re.sub(r'^[#*\-\s]+', '', raw_line).strip()
-        if len(cand) >= 4 and not re.match(r'^(?:dear|hello|hi|hey)\b', cand, re.I):
-            first_heading = re.sub(r'[^A-Za-z0-9\s]', ' ', cand)
-            first_heading = " ".join(first_heading.split()[:4]).strip()
-            if first_heading:
-                break
-    title = first_heading.title() if first_heading else "Content Model"
+        if len(cand) < 4:
+            continue
+        if re.match(r'^(?:dear|hello|hi|hey|customer|name|account\s+holder|client|card|pan|cvv|phone|email|address|to|from|date)\b\s*[:\-]?', cand, re.I):
+            continue
+        if ':' in cand and len(cand.split(':', 1)[0].split()) <= 3:
+            continue
+        first_heading = re.sub(r'[^A-Za-z0-9\s]', ' ', cand)
+        first_heading = " ".join(first_heading.split()[:4]).strip()
+        if first_heading:
+            break
+    title = first_heading.title() if first_heading else "Document Content Model"
     slug = re.sub(r'[^a-z0-9]+', '', title.lower()) or "contentitem"
     type_name = "".join([w.capitalize() for w in re.findall(r'[A-Za-z]+', title)]) or "Content"
 
