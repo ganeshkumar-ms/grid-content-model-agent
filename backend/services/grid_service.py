@@ -525,6 +525,8 @@ def model_content(
             output_text = re.sub(r'\s*```$', '', output_text)
         m_json = re.search(r'\{[\s\S]*\}', output_text)
         parsed = json.loads(m_json.group(0) if m_json else output_text)
+        if isinstance(parsed.get('model_title'), str) and parsed['model_title'].strip():
+            parsed['model_title'] = re.sub(r'([a-z])([A-Z])', r'\1 \2', parsed['model_title']).strip()
         trace_code = f"GRD-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
         parsed['trace_id'] = trace_code
         parsed['guardrails'] = {
