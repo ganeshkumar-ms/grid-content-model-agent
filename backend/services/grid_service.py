@@ -439,7 +439,7 @@ def model_content(
     content: str,
     file_name: str = "",
     file_type: str = "",
-    conversation_history: list = None
+    conversation_history: list | None = None
 ) -> dict:
     conversation_history = conversation_history or []
 
@@ -539,7 +539,7 @@ def model_content(
 
     except Exception as e:
         print(f"Bedrock invocation exception, using fallback: {e}")
-        return _rule_based_model_fallback(content, file_name)
+        return _rule_based_model_fallback(sanitized_content, file_name)
 
 
 process_model = model_content
