@@ -233,9 +233,18 @@ def _rule_based_model_fallback(content: str, file_name: str = "") -> dict:
             "message": "Hello! I am GRID, your Content Model Architect. Share any document, page spec, or content draft, and I will architect an atomic component graph with headless CMS field schemas."
         }
 
-    title = file_name.replace('_', ' ').replace('-', ' ').title() if file_name else "Core Content Model"
-    slug = re.sub(r'[^a-z0-9]+', '', (file_name or "content").lower().replace(' ', '')) or "Item"
-    type_name = "".join([w.capitalize() for w in title.split()])
+    # Derive clean semantic title strictly from document content (never from filename)
+    first_heading = ""
+    for raw_line in clean_strip.splitlines():
+        cand = re.sub(r'^[#*\-\s]+', '', raw_line).strip()
+        if len(cand) >= 4 and not re.match(r'^(?:dear|hello|hi|hey)\b', cand, re.I):
+            first_heading = re.sub(r'[^A-Za-z0-9\s]', ' ', cand)
+            first_heading = " ".join(first_heading.split()[:4]).strip()
+            if first_heading:
+                break
+    title = first_heading.title() if first_heading else "Content Model"
+    slug = re.sub(r'[^a-z0-9]+', '', title.lower()) or "contentitem"
+    type_name = "".join([w.capitalize() for w in re.findall(r'[A-Za-z]+', title)]) or "Content"
 
     content_types = [
         {
@@ -322,6 +331,7 @@ def _rule_based_model_fallback(content: str, file_name: str = "") -> dict:
 
     return {
         "type": "model",
+        "model_title": title,
         "model_readiness": {
             "status": "OPTIMAL_GRAPH",
             "score": 90,
@@ -414,9 +424,9 @@ def model_content(
                 else:
                     bedrock_messages.append({'role': b_role, 'content': [{'text': clean_c}]})
 
-        # Format user prompt distinguishing file submission from conversational text
+        # Format user prompt without leaking raw filename into model_title / content_types
         if file_name:
-            prompt_text = f"USER SUBMITTED FILE FOR CONTENT MODELING (Filename: {file_name}):\n\n{content}\n\nPerform full MODE 2 content model decomposition and schema generation."
+            prompt_text = f"USER SUBMITTED DOCUMENT FOR CONTENT MODELING:\n\n{content}\n\nPerform full MODE 2 content model decomposition and schema generation. Set `model_title` to a concise 2-4 word semantic title based strictly on the document subject."
         else:
             prompt_text = f"USER MESSAGE:\n{content}\n\nDetermine whether this is conversational/question/multilingual (MODE 1: type 'chat') OR actual content/spec to model (MODE 2: type 'model'). Return appropriate JSON only."
 
@@ -432,18 +442,17 @@ def model_content(
             inferenceConfig={
                 'temperature': 0.0,
                 'maxTokens': 4096,
-                'topP': 0.9
             }
         )
 
         output_text = response['output']['message']['content'][0]['text'].strip()
 
-        # Clean markdown code blocks if wrapped
+        # Clean markdown code blocks and extract JSON object safely
         if output_text.startswith('```'):
             output_text = re.sub(r'^```(?:json)?\s*', '', output_text)
             output_text = re.sub(r'\s*```$', '', output_text)
-
-        parsed = json.loads(output_text)
+        m_json = re.search(r'\{[\s\S]*\}', output_text)
+        parsed = json.loads(m_json.group(0) if m_json else output_text)
         trace_code = f"GRD-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
         parsed['trace_id'] = trace_code
         parsed['guardrails'] = {
