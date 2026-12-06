@@ -471,13 +471,14 @@ def model_content(
         }
 
     if not file_name:
-        from .enterprise_security import classify_user_intent
+        from .enterprise_security import classify_user_intent, build_anti_repeat_note
         has_hist_doc = any(len(str(m.get('content', ''))) > 120 for m in (conversation_history or []))
         intent_res = classify_user_intent(
             sanitized_content,
             agent_id='grid',
             has_document=has_hist_doc,
             is_followup_on_active_doc=has_hist_doc,
+            conversation_history=conversation_history,
         )
         if intent_res['intent'] == 'clarify':
             return {
@@ -487,6 +488,9 @@ def model_content(
             }
         if intent_res.get('corrections'):
             sanitized_content = f"{sanitized_content}\n(Interpreted request: {intent_res['normalized_text']})"
+        anti_repeat = build_anti_repeat_note(conversation_history)
+        if anti_repeat:
+            sanitized_content = f"{sanitized_content}{anti_repeat}"
 
     # 3. Bedrock Nova Pro Converse invocation
     try:
