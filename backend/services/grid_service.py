@@ -412,7 +412,7 @@ def _rule_based_model_fallback(content: str, file_name: str = "") -> dict:
         "metrics": {
             "content_types_count": len(content_types),
             "atomic_components_count": sum(1 for c in content_types if c['type_kind'] == 'Atomic Component'),
-            "relational_links_count": 3,
+            "relational_links_count": sum(1 for c in content_types for f in c.get('fields', []) if 'Reference' in str(f.get('type', ''))),
             "reusability_tier": "High · Atomic Design Matrix"
         },
         "content_types": content_types,
