@@ -36,7 +36,7 @@ def render_html(file_path: Path, display_name: str) -> str:
         body {{
             margin: 0;
             padding: 24px;
-            background: #0b1002;
+            background: #04182b;
             color: #f7f7fb;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
             line-height: 1.6;
@@ -47,26 +47,26 @@ def render_html(file_path: Path, display_name: str) -> str:
             align-items: center;
             padding-bottom: 14px;
             margin-bottom: 16px;
-            border-bottom: 1px solid rgba(183, 255, 0, 0.2);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.2);
         }}
         .fname {{
             font-weight: 700;
             font-size: 14px;
-            color: #b7ff00;
+            color: #38bdf8;
         }}
         .fmeta {{
             font-size: 11px;
-            color: #8c9b78;
+            color: #94a3b8;
         }}
         pre {{
-            background: #162204;
-            border: 1px solid rgba(183, 255, 0, 0.15);
+            background: #08243d;
+            border: 1px solid rgba(56, 189, 248, 0.15);
             border-radius: 10px;
             padding: 16px;
             overflow-x: auto;
             font-size: 13px;
             line-height: 1.5;
-            color: #e2ecd1;
+            color: #e2e8f0;
             white-space: pre-wrap;
             word-break: break-word;
         }}
@@ -79,11 +79,11 @@ def render_html(file_path: Path, display_name: str) -> str:
             margin-bottom: 16px;
         }}
         .binary h2 {{
-            color: #b7ff00;
+            color: #38bdf8;
             margin: 0 0 8px;
         }}
         .binary p {{
-            color: #8c9b78;
+            color: #94a3b8;
             font-size: 14px;
         }}
     </style>
