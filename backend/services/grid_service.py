@@ -553,11 +553,13 @@ def model_content(
             parsed['model_title'] = re.sub(r'([a-z])([A-Z])', r'\1 \2', parsed['model_title']).strip()
         trace_code = f"GRD-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
         parsed['trace_id'] = trace_code
-        parsed['guardrails'] = {
+        parsed['guardrails'] = guard_res.get("guardrails") or {
             "status": "REDACTED" if guard_res.get("has_redactions") else "PASSED",
             "pci_dss_sanitized": True,
-            "redacted_count": guard_res.get("guardrails", {}).get("redacted_count", 0),
-            "redacted_types": guard_res.get("guardrails", {}).get("redacted_types", []),
+            "redacted_count": 0,
+            "redacted_types": [],
+            "risk_flags": [],
+            "human_review_required": False,
         }
         return parsed
 
