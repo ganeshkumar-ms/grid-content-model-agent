@@ -471,7 +471,7 @@ def model_content(
         }
 
     if not file_name:
-        from .enterprise_security import classify_user_intent, build_anti_repeat_note
+        from .enterprise_security import classify_user_intent, build_anti_repeat_note, build_domain_scope_instruction
         has_hist_doc = any(len(str(m.get('content', ''))) > 120 for m in (conversation_history or []))
         intent_res = classify_user_intent(
             sanitized_content,
@@ -488,6 +488,8 @@ def model_content(
             }
         if intent_res.get('corrections'):
             sanitized_content = f"{sanitized_content}\n(Interpreted request: {intent_res['normalized_text']})"
+        if intent_res['intent'] == 'qa':
+            sanitized_content = f"{sanitized_content}{build_domain_scope_instruction('grid')}"
         anti_repeat = build_anti_repeat_note(conversation_history)
         if anti_repeat:
             sanitized_content = f"{sanitized_content}{anti_repeat}"
