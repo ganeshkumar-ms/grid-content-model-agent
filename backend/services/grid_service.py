@@ -470,6 +470,24 @@ def model_content(
             "message": quick
         }
 
+    if not file_name:
+        from .enterprise_security import classify_user_intent
+        has_hist_doc = any(len(str(m.get('content', ''))) > 120 for m in (conversation_history or []))
+        intent_res = classify_user_intent(
+            sanitized_content,
+            agent_id='grid',
+            has_document=has_hist_doc,
+            is_followup_on_active_doc=has_hist_doc,
+        )
+        if intent_res['intent'] == 'clarify':
+            return {
+                "type": "chat",
+                "message": intent_res['clarification_message'],
+                "guardrails": guard_res.get('guardrails', {"status": "PASSED"}),
+            }
+        if intent_res.get('corrections'):
+            sanitized_content = f"{sanitized_content}\n(Interpreted request: {intent_res['normalized_text']})"
+
     # 3. Bedrock Nova Pro Converse invocation
     try:
         client = get_bedrock_client()
