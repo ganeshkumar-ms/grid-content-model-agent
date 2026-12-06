@@ -399,13 +399,15 @@ def _rule_based_model_fallback(content: str, file_name: str = "") -> dict:
         }
     ]
 
+    total_fields = sum(len(ct.get('fields') or []) for ct in content_types)
+    dyn_score = max(75, min(97, 74 + len(content_types) * 3 + min(12, total_fields)))
     return {
         "type": "model",
         "model_title": title,
         "model_readiness": {
-            "status": "OPTIMAL_GRAPH",
-            "score": 90,
-            "summary": f"GRID decomposed '{title}' into 3 atomic content types with decoupled media and taxonomy relations. Structure conforms to headless atomic design standards."
+            "status": "OPTIMAL_GRAPH" if dyn_score >= 85 else "VALID_GRAPH",
+            "score": dyn_score,
+            "summary": f"GRID decomposed '{title}' into {len(content_types)} atomic content types ({total_fields} fields) with decoupled media and taxonomy relations."
         },
         "metrics": {
             "content_types_count": len(content_types),
