@@ -553,6 +553,36 @@ def model_content(
         parsed = json.loads(m_json.group(0) if m_json else output_text)
         if isinstance(parsed.get('model_title'), str) and parsed['model_title'].strip():
             parsed['model_title'] = re.sub(r'([a-z])([A-Z])', r'\1 \2', parsed['model_title']).strip()
+        if parsed.get('type') == 'model' and isinstance(parsed.get('content_types'), list):
+            for ct in parsed['content_types']:
+                if not isinstance(ct, dict) or not isinstance(ct.get('fields'), list):
+                    continue
+                seen_keys = set()
+                deduped = []
+                for fld in ct['fields']:
+                    if not isinstance(fld, dict):
+                        continue
+                    ak = str(fld.get('api_key') or '').strip()
+                    if ak and ak in seen_keys:
+                        continue
+                    if ak:
+                        seen_keys.add(ak)
+                    deduped.append(fld)
+                ct['fields'] = deduped
+                has_media = any(
+                    any(tok in str(f.get('data_type', '')).lower() for tok in ('media', 'image'))
+                    for f in deduped
+                ) or any(tok in str(ct.get('name', '')).lower() for tok in ('media', 'image', 'gallery'))
+                if has_media and 'alttext' not in {k.lower() for k in seen_keys}:
+                    deduped.append({
+                        'name': 'Alt Text',
+                        'api_key': 'altText',
+                        'data_type': 'Short Text',
+                        'required': True,
+                        'localized': True,
+                        'validation': 'Required for WCAG 1.1.1 accessibility',
+                    })
+                    ct['fields'] = deduped
         trace_code = f"GRD-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
         parsed['trace_id'] = trace_code
         parsed['guardrails'] = guard_res.get("guardrails") or {
