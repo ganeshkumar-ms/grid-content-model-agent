@@ -239,7 +239,12 @@ function _InnerGridResultCard({ data, result, guardrails: propGuardrails, onOpen
   const schemaPayload = activeData.schema_payload || {}
   const recommendations = Array.isArray(activeData.recommendations) ? activeData.recommendations : []
 
-  const score = typeof mr.score === 'number' ? mr.score : 85
+  const computedFallbackScore = useMemo(() => {
+    const totalFields = contentTypes.reduce((sum, ct) => sum + (Array.isArray(ct?.fields) ? ct.fields.length : 0), 0)
+    const recPenalty = recommendations.filter(r => String(r?.severity || '').toLowerCase() === 'critical').length * 10
+    return Math.max(0, Math.min(100, 60 + Math.min(25, contentTypes.length * 5) + Math.min(15, totalFields) - recPenalty))
+  }, [contentTypes, recommendations])
+  const score = typeof mr.score === 'number' ? mr.score : computedFallbackScore
   const status = mr.status || (score >= 85 ? 'OPTIMAL_GRAPH' : score < 50 ? 'MONOLITHIC_DETECTED' : 'COMPONENTS_DEFINED')
 
   const statusConfig = {
