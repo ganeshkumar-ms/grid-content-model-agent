@@ -1,3 +1,4 @@
+import { ResultErrorBoundary } from './ErrorBoundary.jsx'
 import { useState } from 'react'
 
 function parseRejection(data) {
@@ -560,7 +561,11 @@ function _InnerGridResultCard({ data, result, guardrails: propGuardrails, onOpen
             recommendations.map((rec, idx) => (
               <div key={idx} className="gridRecItem">
                 <span className="recNumber">{idx + 1}</span>
-                <p className="recText">{rec}</p>
+                <p className="recText">
+                  {typeof rec === 'string'
+                    ? rec
+                    : (rec?.recommendation || rec?.detail || rec?.description || rec?.title || JSON.stringify(rec))}
+                </p>
               </div>
             ))
           ) : (
@@ -572,10 +577,18 @@ function _InnerGridResultCard({ data, result, guardrails: propGuardrails, onOpen
   )
 }
 
-export default function GridResultCard(props) {
+function _SafeWrapped_GridResultCard(props) {
   const g = props?.guardrails || props?.data?.guardrails || props?.data?.guardrail_details?.guardrails;
   if (props?.data?.rejected || props?.data?.rejection_details || props?.data?.guardrail_status === 'BLOCKED' || props?.data?.guardrail_details?.blocked || g?.status === 'BLOCKED') {
     return <GuardrailAlertCard data={props?.data} guardrails={g} />;
   }
   return <_InnerGridResultCard {...props} />;
+}
+
+export default function GridResultCard(props) {
+  return (
+    <ResultErrorBoundary data={props?.data || props?.result}>
+      <_SafeWrapped_GridResultCard {...props} />
+    </ResultErrorBoundary>
+  )
 }
