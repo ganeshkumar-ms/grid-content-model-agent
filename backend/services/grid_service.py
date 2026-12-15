@@ -91,7 +91,7 @@ def get_bedrock_client():
 
 
 MODEL_ID = 'us.amazon.nova-pro-v1:0'
-FALLBACK_MODEL_ID = 'amazon.nova-lite-v1:0'
+FALLBACK_MODEL_ID = 'us.amazon.nova-lite-v1:0'
 
 GRID_SYSTEM_PROMPT = """You are GRID, an Enterprise AI Content Model Architect & Component Graph Engine.
 Your mission is to analyze unstructured documents, business requirements, page designs, or content drafts and decompose them into an atomic, scalable, reusable component graph and headless content model schema (Contentful, Strapi, Sanity, Builder.io, Enterprise DAM).
